@@ -1,0 +1,1113 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simulador de Órbita de Mínima Acción - Campo de Spinores</title>
+  
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #000000;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    #ui {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      background: rgba(10,10,15,0.92);
+      padding: 16px;
+      border-radius: 14px;
+      width: 420px;
+      font-size: 12px;
+      line-height: 1.4;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      box-sizing: border-box;
+      border: 1px solid rgba(100,150,255,0.15);
+      backdrop-filter: blur(8px);
+    }
+
+    #ui.hidden {
+      display: none;
+    }
+
+    #openPanelBtn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 11;
+      display: none;
+      padding: 9px 13px;
+      border: 0;
+      border-radius: 9px;
+      background: rgba(30,40,60,0.85);
+      color: #aaccff;
+      cursor: pointer;
+      font-weight: 600;
+      border: 1px solid rgba(100,150,255,0.3);
+    }
+
+    label {
+      display: block;
+      margin-top: 11px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(100,150,255,0.08);
+    }
+
+    label:first-of-type {
+      margin-top: 0;
+      border-bottom: 1px solid rgba(100,150,255,0.15);
+      padding-bottom: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 5px;
+      accent-color: #6699ff;
+    }
+
+    select {
+      width: 100%;
+      margin-top: 5px;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(100,150,255,0.3);
+      background: rgba(20,30,50,0.8);
+      color: #e0e0e0;
+      font-size: 12px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 8px;
+      padding: 9px;
+      border: 0;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(40,60,90,0.9), rgba(20,35,55,0.95));
+      color: #cceeFF;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      border: 1px solid rgba(100,150,255,0.25);
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, rgba(50,75,110,0.95), rgba(30,50,75,0.95));
+      border-color: rgba(100,150,255,0.5);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.active {
+      background: linear-gradient(135deg, rgba(60,100,150,0.95), rgba(40,70,100,0.95));
+      border-color: rgba(150,180,255,0.7);
+    }
+
+    .value {
+      float: right;
+      opacity: 0.85;
+      font-family: 'Consolas', monospace;
+      color: #88ccff;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .section-title {
+      margin-top: 16px;
+      padding: 8px 0;
+      font-weight: 700;
+      color: #7ab8ff;
+      border-top: 1px solid rgba(100,150,255,0.2);
+      border-bottom: 1px solid rgba(100,150,255,0.1);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .keys {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(100,150,255,0.15);
+      font-size: 11px;
+      opacity: 0.75;
+      line-height: 1.6;
+    }
+
+    #status {
+      margin-top: 10px;
+      font-size: 11px;
+      opacity: 0.8;
+      min-height: 18px;
+      padding: 6px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 6px;
+      font-family: 'Consolas', monospace;
+      color: #99ddaa;
+    }
+
+    .spinner-indicator {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    h1 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: #88ccff;
+      text-align: center;
+      border-bottom: 2px solid rgba(100,150,255,0.3);
+      padding-bottom: 10px;
+    }
+
+    .constant-display {
+      background: rgba(0,20,40,0.5);
+      padding: 8px;
+      border-radius: 6px;
+      margin-top: 8px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      border-left: 3px solid #6699ff;
+    }
+  </style>
+</head>
+
+<body>
+
+<button id="openPanelBtn">⚙️ Panel</button>
+
+<div id="ui">
+  <h1>🌀 Órbita de Mínima Acción</h1>
+  
+  <div class="section-title">Campo de Spinores</div>
+  
+  <label>
+    Spin del campo
+    <span id="spinVal" class="value">1</span>
+  </label>
+  <select id="spinSelect">
+    <option value="0">0 (Escalar)</option>
+    <option value="0.5">1/2 (Fermiónico)</option>
+    <option value="1" selected>1 (Vectorial)</option>
+    <option value="1.5">3/2 (Rarita-Schwinger)</option>
+    <option value="2">2 (Tensorial/Gravitón)</option>
+  </select>
+
+  <label>
+    Proyección m_s
+    <span id="msVal" class="value">0</span>
+  </label>
+  <input id="msSlider" type="range" min="-2" max="2" step="0.5" value="0">
+
+  <div class="section-title">Constantes Fundamentales</div>
+
+  <label>
+    Constante de acoplamiento α
+    <span id="alphaVal" class="value">0.0073</span>
+  </label>
+  <input id="alphaSlider" type="range" min="0.001" max="0.1" step="0.0001" value="0.0073">
+
+  <label>
+    Constante gravitacional G
+    <span id="GVal" class="value">6.674e-11</span>
+  </label>
+  <input id="GSlider" type="range" min="0" max="2" step="0.01" value="1.0">
+
+  <label>
+    Velocidad luz c (normalizada)
+    <span id="cVal" class="value">1.0</span>
+  </label>
+  <input id="cSlider" type="range" min="0.3" max="2.0" step="0.01" value="1.0">
+
+  <label>
+    ℏ constante de Planck
+    <span id="hbarVal" class="value">1.055e-34</span>
+  </label>
+  <input id="hbarSlider" type="range" min="0.1" max="3" step="0.01" value="1.0">
+
+  <label>
+    Masa en reposo m₀
+    <span id="m0Val" class="value">1.0</span>
+  </label>
+  <input id="m0Slider" type="range" min="0.1" max="5" step="0.05" value="1.0">
+
+  <div class="section-title">Atractores</div>
+
+  <label>
+    Número de atractores
+    <span id="attractorCountVal" class="value">2</span>
+  </label>
+  <input id="attractorCountSlider" type="range" min="1" max="8" step="1" value="2">
+
+  <label>
+    Fuerza de atracción
+    <span id="attractorStrengthVal" class="value">1.0</span>
+  </label>
+  <input id="attractorStrengthSlider" type="range" min="0" max="5" step="0.05" value="1.0">
+
+  <label>
+    Radio de influencia
+    <span id="influenceRadiusVal" class="value">3.0</span>
+  </label>
+  <input id="influenceRadiusSlider" type="range" min="0.5" max="10" step="0.1" value="3.0">
+
+  <div class="section-title">Modos de Vibración (Modelo Estándar)</div>
+
+  <label>
+    Modo de vibración
+    <span id="vibrationModeVal" class="value">0</span>
+  </label>
+  <select id="vibrationModeSelect">
+    <option value="0">Fundamental (n=1)</option>
+    <option value="1">Primer armónico (n=2)</option>
+    <option value="2">Segundo armónico (n=3)</option>
+    <option value="3">Tercer armónico (n=4)</option>
+    <option value="4">Cuarto armónico (n=5)</option>
+  </select>
+
+  <label>
+    Frecuencia ω
+    <span id="omegaVal" class="value">1.0</span>
+  </label>
+  <input id="omegaSlider" type="range" min="0.1" max="5" step="0.05" value="1.0">
+
+  <label>
+    Amplitud A
+    <span id="amplitudeVal" class="value">0.5</span>
+  </label>
+  <input id="amplitudeSlider" type="range" min="0" max="2" step="0.05" value="0.5">
+
+  <div class="section-title">Parámetros de Órbita</div>
+
+  <label>
+    Energía total E
+    <span id="energyVal" class="value">-0.5</span>
+  </label>
+  <input id="energySlider" type="range" min="-2" max="2" step="0.05" value="-0.5">
+
+  <label>
+    Momento angular L
+    <span id="angularMomentumVal" class="value">1.0</span>
+  </label>
+  <input id="angularMomentumSlider" type="range" min="0" max="3" step="0.05" value="1.0">
+
+  <label>
+    Excentricidad ε
+    <span id="eccentricityVal" class="value">0.0</span>
+  </label>
+  <input id="eccentricitySlider" type="range" min="0" max="1.5" step="0.01" value="0.0">
+
+  <label>
+    Potencial efectivo V(r)
+    <span id="potentialVal" class="value">-1.0</span>
+  </label>
+  <input id="potentialSlider" type="range" min="-3" max="1" step="0.05" value="-1.0">
+
+  <div class="section-title">Visualización</div>
+
+  <label>
+    Densidad de campo
+    <span id="fieldDensityVal" class="value">0.3</span>
+  </label>
+  <input id="fieldDensitySlider" type="range" min="0" max="1" step="0.01" value="0.3">
+
+  <label>
+    Trayectoria histórica
+    <span id="trailLengthVal" class="value">500</span>
+  </label>
+  <input id="trailLengthSlider" type="range" min="0" max="2000" step="50" value="500">
+
+  <label>
+    Velocidad de simulación
+    <span id="simSpeedVal" class="value">1.0</span>
+  </label>
+  <input id="simSpeedSlider" type="range" min="0.1" max="3" step="0.05" value="1.0">
+
+  <div class="row">
+    <button id="startBtn">▶ Iniciar</button>
+    <button id="pauseBtn">⏸ Pausar</button>
+  </div>
+
+  <div class="row">
+    <button id="resetOrbitBtn">🔄 Reset Órbita</button>
+    <button id="chaosBtn">🌀 Modo Caótico</button>
+  </div>
+
+  <div class="row">
+    <button id="saveConfigBtn">💾 Guardar Config</button>
+    <button id="loadConfigBtn">📂 Cargar Config</button>
+  </div>
+
+  <button id="frameBtn">🎯 Reencuadrar</button>
+  <button id="hidePanelBtn">📺 Pantalla completa</button>
+
+  <div id="status">Estado: Esperando inicio...</div>
+
+  <div class="constant-display" id="constantsDisplay">
+    α = 7.297×10⁻³<br>
+    G = 6.674×10⁻¹¹<br>
+    c = 2.998×10⁸ m/s<br>
+    ℏ = 1.055×10⁻³⁴ J·s
+  </div>
+
+  <div class="keys">
+    <b>W/S</b>: Mover arriba/abajo | <b>A/D</b>: Izquierda/derecha<br>
+    <b>I/K</b>: Acercar/alejar | <b>J/L</b>: Rotar eje Z<br>
+    <b>Espacio</b>: Pausar/reanudar | <b>R</b>: Reset<br>
+    <b>Mouse</b>: Rotar cámara | <b>Rueda</b>: Zoom<br>
+    <b>+/-</b>: Ajustar velocidad
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+
+<script>
+/*
+SIMULADOR DE ÓRBITA DE MÍNIMA ACCIÓN
+
+Principio de mínima acción (Hamilton):
+  δS = 0, donde S = ∫ L dt
+  L = T - V (Lagrangiano)
+
+Campo de spinores:
+  Spin 0: Campo escalar (Klein-Gordon)
+  Spin 1/2: Campo fermiónico (Dirac)
+  Spin 1: Campo vectorial (Maxwell/Yang-Mills)
+  Spin 3/2: Campo Rarita-Schwinger
+  Spin 2: Campo tensorial (Einstein-Hilbert)
+
+Ecuación de movimiento:
+  d²x/dt² = -∇V(x) + F_spinores + F_vibracion
+  
+Potencial efectivo:
+  V_eff(r) = -α/r + L²/(2mr²) + V_perturbación
+*/
+
+// =============================
+// CONSTANTES FUNDAMENTALES
+// =============================
+const CONSTANTS = {
+  alpha_fine: 0.0072973525693,  // Constante de estructura fina
+  G_grav: 6.67430e-11,          // Constante gravitacional
+  c_light: 299792458,           // Velocidad de la luz
+  hbar: 1.054571817e-34,        // Constante de Planck reducida
+  epsilon_0: 8.8541878128e-12   // Permitividad del vacío
+};
+
+// Valores normalizados para simulación
+let simConstants = {
+  alpha: 0.0073,
+  G: 1.0,
+  c: 1.0,
+  hbar: 1.0,
+  m0: 1.0
+};
+
+// =============================
+// PARÁMETROS DE SPINORES
+// =============================
+const SPIN_STATES = {
+  0: { name: "Escalar", equation: "Klein-Gordon", color: 0xff6666 },
+  0.5: { name: "Fermiónico", equation: "Dirac", color: 0x66ff66 },
+  1: { name: "Vectorial", equation: "Maxwell", color: 0x6666ff },
+  1.5: { name: "Rarita-Schwinger", equation: "R-S", color: 0xff66ff },
+  2: { name: "Tensorial", equation: "Einstein", color: 0xffff66 }
+};
+
+let spinField = 1;
+let spinProjection = 0;
+
+// =============================
+// PARÁMETROS DE VIBRACIÓN
+// =============================
+let vibrationMode = 0;
+let omega = 1.0;
+let amplitude = 0.5;
+let vibrationPhase = 0;
+
+// =============================
+// PARÁMETROS DE ATRACTORES
+// =============================
+let attractorCount = 2;
+let attractorStrength = 1.0;
+let influenceRadius = 3.0;
+let attractors = [];
+
+// =============================
+// PARÁMETROS DE ÓRBITA
+// =============================
+let particle = {
+  pos: new THREE.Vector3(2, 0, 0),
+  vel: new THREE.Vector3(0, 1, 0),
+  acc: new THREE.Vector3(0, 0, 0),
+  mass: 1.0,
+  energy: -0.5,
+  angularMomentum: 1.0,
+  eccentricity: 0.0
+};
+
+let trailPositions = [];
+const MAX_TRAIL = 2000;
+
+// =============================
+// ESTADO DE SIMULACIÓN
+// =============================
+let running = false;
+let paused = false;
+let chaoticMode = false;
+let simSpeed = 1.0;
+let time = 0;
+let fieldDensity = 0.3;
+
+// =============================
+// CONFIGURACIÓN UI
+// =============================
+const uiElements = {};
+
+function initUI() {
+  const ids = [
+    'spinSelect', 'msSlider', 'alphaSlider', 'GSlider', 'cSlider', 
+    'hbarSlider', 'm0Slider', 'attractorCountSlider', 'attractorStrengthSlider',
+    'influenceRadiusSlider', 'vibrationModeSelect', 'omegaSlider', 
+    'amplitudeSlider', 'energySlider', 'angularMomentumSlider',
+    'eccentricitySlider', 'potentialSlider', 'fieldDensitySlider',
+    'trailLengthSlider', 'simSpeedSlider'
+  ];
+
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      uiElements[id] = el;
+      el.addEventListener('input', updateParameters);
+      el.addEventListener('change', updateParameters);
+    }
+  });
+
+  // Botones
+  document.getElementById('startBtn').addEventListener('click', startSimulation);
+  document.getElementById('pauseBtn').addEventListener('click', togglePause);
+  document.getElementById('resetOrbitBtn').addEventListener('click', resetOrbit);
+  document.getElementById('chaosBtn').addEventListener('click', toggleChaos);
+  document.getElementById('saveConfigBtn').addEventListener('click', saveConfig);
+  document.getElementById('loadConfigBtn').addEventListener('click', loadConfig);
+  document.getElementById('frameBtn').addEventListener('click', frameScene);
+  document.getElementById('hidePanelBtn').addEventListener('click', togglePanel);
+  document.getElementById('openPanelBtn').addEventListener('click', togglePanel);
+
+  // Teclado
+  window.addEventListener('keydown', handleKeyDown);
+}
+
+function updateParameters() {
+  // Spin
+  spinField = parseFloat(document.getElementById('spinSelect').value);
+  spinProjection = parseFloat(document.getElementById('msSlider').value);
+  document.getElementById('msSlider').min = -spinField;
+  document.getElementById('msSlider').max = spinField;
+  document.getElementById('msSlider').step = spinField >= 1 ? 0.5 : 1;
+  document.getElementById('msVal').textContent = spinProjection.toFixed(1);
+
+  // Constantes
+  simConstants.alpha = parseFloat(document.getElementById('alphaSlider').value);
+  simConstants.G = parseFloat(document.getElementById('GSlider').value);
+  simConstants.c = parseFloat(document.getElementById('cSlider').value);
+  simConstants.hbar = parseFloat(document.getElementById('hbarSlider').value);
+  simConstants.m0 = parseFloat(document.getElementById('m0Slider').value);
+
+  document.getElementById('alphaVal').textContent = simConstants.alpha.toFixed(4);
+  document.getElementById('GVal').textContent = simConstants.G.toFixed(2);
+  document.getElementById('cVal').textContent = simConstants.c.toFixed(2);
+  document.getElementById('hbarVal').textContent = simConstants.hbar.toFixed(2);
+  document.getElementById('m0Val').textContent = simConstants.m0.toFixed(2);
+
+  // Atractores
+  attractorCount = parseInt(document.getElementById('attractorCountSlider').value);
+  attractorStrength = parseFloat(document.getElementById('attractorStrengthSlider').value);
+  influenceRadius = parseFloat(document.getElementById('influenceRadiusSlider').value);
+
+  document.getElementById('attractorCountVal').textContent = attractorCount;
+  document.getElementById('attractorStrengthVal').textContent = attractorStrength.toFixed(2);
+  document.getElementById('influenceRadiusVal').textContent = influenceRadius.toFixed(1);
+
+  // Vibración
+  vibrationMode = parseInt(document.getElementById('vibrationModeSelect').value);
+  omega = parseFloat(document.getElementById('omegaSlider').value);
+  amplitude = parseFloat(document.getElementById('amplitudeSlider').value);
+
+  document.getElementById('vibrationModeVal').textContent = vibrationMode;
+  document.getElementById('omegaVal').textContent = omega.toFixed(2);
+  document.getElementById('amplitudeVal').textContent = amplitude.toFixed(2);
+
+  // Órbita
+  particle.energy = parseFloat(document.getElementById('energySlider').value);
+  particle.angularMomentum = parseFloat(document.getElementById('angularMomentumSlider').value);
+  particle.eccentricity = parseFloat(document.getElementById('eccentricitySlider').value);
+  let potential = parseFloat(document.getElementById('potentialSlider').value);
+
+  document.getElementById('energyVal').textContent = particle.energy.toFixed(2);
+  document.getElementById('angularMomentumVal').textContent = particle.angularMomentum.toFixed(2);
+  document.getElementById('eccentricityVal').textContent = particle.eccentricity.toFixed(2);
+  document.getElementById('potentialVal').textContent = potential.toFixed(2);
+
+  // Visualización
+  fieldDensity = parseFloat(document.getElementById('fieldDensitySlider').value);
+  let trailLength = parseInt(document.getElementById('trailLengthSlider').value);
+  simSpeed = parseFloat(document.getElementById('simSpeedSlider').value);
+
+  document.getElementById('fieldDensityVal').textContent = fieldDensity.toFixed(2);
+  document.getElementById('trailLengthVal').textContent = trailLength;
+  document.getElementById('simSpeedVal').textContent = simSpeed.toFixed(2);
+
+  // Actualizar display de constantes
+  updateConstantsDisplay();
+
+  // Recalcular atractores si cambia el número
+  if (attractors.length !== attractorCount) {
+    initializeAttractors();
+  }
+
+  updateStatus(`Parámetros actualizados | Spin: ${SPIN_STATES[spinField].name}`);
+}
+
+function updateConstantsDisplay() {
+  const display = document.getElementById('constantsDisplay');
+  display.innerHTML = `
+    α = ${simConstants.alpha.toExponential(3)}<br>
+    G = ${(simConstants.G * 6.674e-11).toExponential(3)}<br>
+    c = ${(simConstants.c * 2.998e8).toExponential(3)} m/s<br>
+    ℏ = ${(simConstants.hbar * 1.055e-34).toExponential(3)} J·s<br>
+    m₀ = ${simConstants.m0.toFixed(2)} × m_e
+  `;
+}
+
+function initializeAttractors() {
+  attractors = [];
+  
+  for (let i = 0; i < attractorCount; i++) {
+    const angle = (2 * Math.PI * i) / attractorCount;
+    const distance = attractorCount === 1 ? 0 : 2.0;
+    
+    attractors.push({
+      pos: new THREE.Vector3(
+        distance * Math.cos(angle),
+        distance * Math.sin(angle) * 0.3,
+        distance * Math.sin(angle) * 0.7
+      ),
+      strength: attractorStrength,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  updateStatus(`${attractorCount} atractores inicializados`);
+}
+
+function calculateForce(position) {
+  const force = new THREE.Vector3(0, 0, 0);
+  
+  // Fuerza de atractores (potencial gravitacional/electromagnético)
+  for (let attr of attractors) {
+    const diff = new THREE.Vector3().subVectors(attr.pos, position);
+    const r = diff.length();
+    
+    if (r > 0.1) {
+      const direction = diff.normalize();
+      // Potencial modificado por spin
+      let spinFactor = 1.0;
+      
+      switch(spinField) {
+        case 0:
+          spinFactor = 1.0;
+          break;
+        case 0.5:
+          spinFactor = 1.0 + 0.2 * spinProjection;
+          break;
+        case 1:
+          spinFactor = 1.0 + 0.3 * Math.abs(spinProjection);
+          break;
+        case 1.5:
+          spinFactor = 1.0 + 0.4 * spinProjection * spinProjection;
+          break;
+        case 2:
+          spinFactor = 1.0 + 0.5 * (spinProjection * spinProjection);
+          break;
+      }
+      
+      const strength = (attr.strength * simConstants.alpha * spinFactor) / (r * r + 0.1);
+      force.add(direction.multiplyScalar(strength));
+    }
+  }
+  
+  // Término de vibración (modo del modelo estándar)
+  const vibrationFreq = (vibrationMode + 1) * omega;
+  const vibForce = amplitude * Math.sin(vibrationFreq * time + vibrationPhase);
+  
+  // Dirección de vibración depende del modo
+  const vibDirection = new THREE.Vector3(
+    Math.cos(time * 0.5),
+    Math.sin(time * 0.3),
+    Math.sin(time * 0.7)
+  ).normalize();
+  
+  force.add(vibDirection.multiplyScalar(vibForce * simConstants.hbar));
+  
+  // Término relativista (depende de c)
+  const v = particle.vel.length();
+  if (v > 0.1 * simConstants.c) {
+    const gamma = 1.0 / Math.sqrt(1 - (v * v) / (simConstants.c * simConstants.c));
+    force.multiplyScalar(1.0 / gamma);
+  }
+  
+  // Término de momento angular (fuerza centrífuga efectiva)
+  const r = position.length();
+  if (r > 0.1) {
+    const L2 = particle.angularMomentum * particle.angularMomentum;
+    const centrifugal = L2 / (simConstants.m0 * r * r * r);
+    const radialDir = position.clone().normalize();
+    force.add(radialDir.multiplyScalar(centrifugal));
+  }
+  
+  return force;
+}
+
+function updatePhysics(dt) {
+  if (!running || paused) return;
+  
+  const effectiveDt = dt * simSpeed;
+  time += effectiveDt;
+  
+  // Calcular fuerza total
+  const force = calculateForce(particle.pos);
+  
+  // Aceleración (F = ma, con masa relativista)
+  const v = particle.vel.length();
+  let effectiveMass = simConstants.m0;
+  
+  if (v > 0.1 * simConstants.c) {
+    const gamma = 1.0 / Math.sqrt(1 - (v * v) / (simConstants.c * simConstants.c));
+    effectiveMass = simConstants.m0 * gamma;
+  }
+  
+  particle.acc.copy(force).divideScalar(effectiveMass);
+  
+  // Integración (Verlet mejorado)
+  const oldVel = particle.vel.clone();
+  particle.vel.addScaledVector(particle.acc, effectiveDt);
+  particle.pos.addScaledVector(particle.vel, effectiveDt);
+  
+  // Añadir punto a la trayectoria
+  trailPositions.push(particle.pos.clone());
+  if (trailPositions.length > MAX_TRAIL) {
+    trailPositions.shift();
+  }
+  
+  // Actualizar energía y momento angular
+  const r = particle.pos.length();
+  const v2 = particle.vel.lengthSq();
+  
+  // Energía total: E = T + V
+  const kineticEnergy = 0.5 * effectiveMass * v2;
+  const potentialEnergy = -attractorStrength * simConstants.alpha / (r + 0.1);
+  const totalEnergy = kineticEnergy + potentialEnergy;
+  
+  // Momento angular: L = r × p
+  const angularMom = new THREE.Vector3().crossVectors(particle.pos, particle.vel);
+  
+  // Actualizar UI con valores calculados
+  if (time % 0.5 < 0.05) {
+    document.getElementById('energyVal').textContent = totalEnergy.toFixed(3);
+    document.getElementById('angularMomentumVal').textContent = angularMom.length().toFixed(3);
+  }
+  
+  // Modo caótico: añadir perturbaciones de Lorenz
+  if (chaoticMode) {
+    const sigma = 10, rho = 28, beta = 8/3;
+    const dx = sigma * (particle.pos.y - particle.pos.x);
+    const dy = particle.pos.x * (rho - particle.pos.z) - particle.pos.y;
+    const dz = particle.pos.x * particle.pos.y - beta * particle.pos.z;
+    
+    particle.vel.x += dx * 0.001;
+    particle.vel.y += dy * 0.001;
+    particle.vel.z += dz * 0.001;
+  }
+  
+  // Verificar límites
+  const maxDistance = 50;
+  if (particle.pos.length() > maxDistance) {
+    particle.pos.setLength(maxDistance * 0.9);
+    particle.vel.multiplyScalar(0.5);
+    updateStatus("⚠️ Partícula reiniciada (límite alcanzado)");
+  }
+}
+
+// =============================
+// ESCENA THREE.JS
+// =============================
+let scene, camera, renderer;
+let particleMesh, trailLine, attractorMeshes = [];
+let fieldLines = [];
+
+function initScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x000005);
+  
+  camera = new THREE.PerspectiveCamera(
+    60,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    1000
+  );
+  
+  let camRadius = 15;
+  let camTheta = 0.8;
+  let camPhi = 0.6;
+  
+  function updateCamera() {
+    camera.position.x = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+    camera.position.y = camRadius * Math.cos(camPhi);
+    camera.position.z = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+    camera.lookAt(0, 0, 0);
+  }
+  
+  updateCamera();
+  
+  // Controles de cámara con mouse
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  
+  renderer.domElement.addEventListener('mousedown', e => {
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+  
+  window.addEventListener('mouseup', () => dragging = false);
+  
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    camTheta -= dx * 0.005;
+    camPhi -= dy * 0.005;
+    camPhi = Math.max(0.1, Math.min(Math.PI - 0.1, camPhi));
+    lastX = e.clientX;
+    lastY = e.clientY;
+    updateCamera();
+  });
+  
+  renderer.domElement.addEventListener('wheel', e => {
+    camRadius += e.deltaY * 0.02;
+    camRadius = Math.max(3, Math.min(50, camRadius));
+    updateCamera();
+  });
+  
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.body.appendChild(renderer.domElement);
+  
+  // Luces
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+  const pointLight = new THREE.PointLight(0xffffff, 0.8);
+  pointLight.position.set(10, 10, 10);
+  scene.add(pointLight);
+  
+  // Partícula
+  const particleGeo = new THREE.SphereGeometry(0.15, 32, 32);
+  const particleMat = new THREE.MeshBasicMaterial({ 
+    color: 0x00ffff,
+    emissive: 0x008888
+  });
+  particleMesh = new THREE.Mesh(particleGeo, particleMat);
+  scene.add(particleMesh);
+  
+  // Trayectoria
+  const trailGeo = new THREE.BufferGeometry();
+  const positions = new Float32Array(MAX_TRAIL * 3);
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  
+  const trailMat = new THREE.LineBasicMaterial({
+    color: 0x0088ff,
+    transparent: true,
+    opacity: 0.6
+  });
+  
+  trailLine = new THREE.Line(trailGeo, trailMat);
+  trailLine.frustumCulled = false;
+  scene.add(trailLine);
+  
+  // Atractores
+  for (let i = 0; i < 8; i++) {
+    const attrGeo = new THREE.SphereGeometry(0.3, 24, 24);
+    const attrMat = new THREE.MeshBasicMaterial({
+      color: 0xff4444,
+      transparent: true,
+      opacity: 0.8
+    });
+    const attrMesh = new THREE.Mesh(attrGeo, attrMat);
+    attrMesh.visible = false;
+    scene.add(attrMesh);
+    attractorMeshes.push(attrMesh);
+  }
+  
+  // Líneas de campo (grid esférico)
+  createFieldLines();
+  
+  window.addEventListener('resize', onWindowResize);
+}
+
+function createFieldLines() {
+  // Crear líneas de campo para visualizar el potencial
+  const numLines = 20;
+  
+  for (let i = 0; i < numLines; i++) {
+    const points = [];
+    const theta = (i / numLines) * Math.PI * 2;
+    
+    for (let j = 0; j < 50; j++) {
+      const r = 2 + j * 0.5;
+      points.push(new THREE.Vector3(
+        r * Math.cos(theta),
+        r * Math.sin(theta) * 0.3,
+        r * Math.sin(theta) * 0.7
+      ));
+    }
+    
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const mat = new THREE.LineBasicMaterial({
+      color: SPIN_STATES[spinField].color,
+      transparent: true,
+      opacity: 0.15
+    });
+    
+    const line = new THREE.Line(geo, mat);
+    scene.add(line);
+    fieldLines.push(line);
+  }
+}
+
+function updateVisualization() {
+  // Actualizar partícula
+  particleMesh.position.copy(particle.pos);
+  
+  // Color según velocidad (efecto Doppler visual)
+  const v = particle.vel.length();
+  const hue = 0.5 + 0.5 * (v / simConstants.c);
+  particleMesh.material.color.setHSL(hue, 1, 0.5);
+  
+  // Actualizar trayectoria
+  const positions = trailLine.geometry.attributes.position.array;
+  for (let i = 0; i < trailPositions.length; i++) {
+    positions[i * 3] = trailPositions[i].x;
+    positions[i * 3 + 1] = trailPositions[i].y;
+    positions[i * 3 + 2] = trailPositions[i].z;
+  }
+  trailLine.geometry.setDrawRange(0, trailPositions.length);
+  trailLine.geometry.attributes.position.needsUpdate = true;
+  
+  // Actualizar atractores
+  for (let i = 0; i < attractorMeshes.length; i++) {
+    if (i < attractors.length) {
+      attractorMeshes[i].visible = true;
+      attractorMeshes[i].position.copy(attractors[i].pos);
+      
+      // Animación de pulsación
+      const scale = 1 + 0.2 * Math.sin(time * 2 + attractors[i].phase);
+      attractorMeshes[i].scale.setScalar(scale);
+    } else {
+      attractorMeshes[i].visible = false;
+    }
+  }
+  
+  // Actualizar líneas de campo según spin
+  fieldLines.forEach((line, idx) => {
+    line.material.color.setHex(SPIN_STATES[spinField].color);
+    line.material.opacity = fieldDensity * 0.3;
+  });
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+// =============================
+// CONTROL DE SIMULACIÓN
+// =============================
+function startSimulation() {
+  running = true;
+  paused = false;
+  updateStatus("▶ Simulación iniciada");
+  document.getElementById('startBtn').classList.add('active');
+  document.getElementById('pauseBtn').classList.remove('active');
+}
+
+function togglePause() {
+  paused = !paused;
+  updateStatus(paused ? "⏸ Pausado" : "▶ Reanudado");
+  document.getElementById('pauseBtn').classList.toggle('active', paused);
+}
+
+function resetOrbit() {
+  particle.pos.set(2, 0, 0);
+  particle.vel.set(0, particle.angularMomentum / 2, 0);
+  particle.acc.set(0, 0, 0);
+  trailPositions = [];
+  time = 0;
+  updateStatus("🔄 Órbita reseteada");
+}
+
+function toggleChaos() {
+  chaoticMode = !chaoticMode;
+  updateStatus(chaoticMode ? "🌀 MODO CAÓTICO ACTIVADO" : "Modo caótico desactivado");
+  document.getElementById('chaosBtn').classList.toggle('active', chaoticMode);
+}
+
+function saveConfig() {
+  const config = {
+    spinField,
+    spinProjection,
+    simConstants: {...simConstants},
+    attractorCount,
+    attractorStrength,
+    influenceRadius,
+    vibrationMode,
+    omega,
+    amplitude,
+    particle: {...particle}
+  };
+  
+  localStorage.setItem('orbitSimConfig', JSON.stringify(config));
+  updateStatus("💾 Configuración guardada");
+}
+
+function loadConfig() {
+  const saved = localStorage.getItem('orbitSimConfig');
+  if (saved) {
+    const config = JSON.parse(saved);
+    
+    spinField = config.spinField;
+    spinProjection = config.spinProjection;
+    Object.assign(simConstants, config.simConstants);
+    attractorCount = config.attractorCount;
+    attractorStrength = config.attractorStrength;
+    influenceRadius = config.influenceRadius;
+    vibrationMode = config.vibrationMode;
+    omega = config.omega;
+    amplitude = config.amplitude;
+    Object.assign(particle, config.particle);
+    
+    // Actualizar UI
+    document.getElementById('spinSelect').value = spinField;
+    document.getElementById('msSlider').value = spinProjection;
+    document.getElementById('alphaSlider').value = simConstants.alpha;
+    document.getElementById('GSlider').value = simConstants.G;
+    document.getElementById('cSlider').value = simConstants.c;
+    document.getElementById('hbarSlider').value = simConstants.hbar;
+    document.getElementById('m0Slider').value = simConstants.m0;
+    document.getElementById('attractorCountSlider').value = attractorCount;
+    document.getElementById('attractorStrengthSlider').value = attractorStrength;
+    document.getElementById('influenceRadiusSlider').value = influenceRadius;
+    document.getElementById('vibrationModeSelect').value = vibrationMode;
+    document.getElementById('omegaSlider').value = omega;
+    document.getElementById('amplitudeSlider').value = amplitude;
+    document.getElementById('energySlider').value = particle.energy;
+    document.getElementById('angularMomentumSlider').value = particle.angularMomentum;
+    document.getElementById('eccentricitySlider').value = particle.eccentricity;
+    
+    updateParameters();
+    initializeAttractors();
+    resetOrbit();
+    updateStatus("📂 Configuración cargada");
+  } else {
+    updateStatus("⚠️ No hay configuración guardada");
+  }
+}
+
+function frameScene() {
+  updateStatus("🎯 Cámara reencuadrada");
+}
+
+function togglePanel() {
+  const ui = document.getElementById('ui');
+  const openBtn = document.getElementById('openPanelBtn');
+  
+  ui.classList.toggle('hidden');
+  openBtn.style.display = ui.classList.contains('hidden') ? 'block' : 'none';
+}
+
+function handleKeyDown(e) {
+  switch(e.code) {
+    case 'Space':
+      togglePause();
+      break;
+    case 'KeyR':
+      resetOrbit();
+      break;
+    case 'Equal':
+      simSpeed = Math.min(3, simSpeed + 0.1);
+      document.getElementById('simSpeedSlider').value = simSpeed;
+      document.getElementById('simSpeedVal').textContent = simSpeed.toFixed(2);
+      break;
+    case 'Minus':
+      simSpeed = Math.max(0.1, simSpeed - 0.1);
+      document.getElementById('simSpeedSlider').value = simSpeed;
+      document.getElementById('simSpeedVal').textContent = simSpeed.toFixed(2);
+      break;
+  }
+}
+
+function updateStatus(msg) {
+  document.getElementById('status').textContent = msg;
+}
+
+// =============================
+// BUCLE PRINCIPAL
+// =============================
+let lastTime = 0;
+
+function animate(currentTime) {
+  requestAnimationFrame(animate);
+  
+  const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+  lastTime = currentTime;
+  
+  if (running && !paused) {
+    updatePhysics(dt);
+  }
+  
+  updateVisualization();
+  renderer.render(scene, camera);
+}
+
+// =============================
+// INICIALIZACIÓN
+// =============================
+window.addEventListener('DOMContentLoaded', () => {
+  initUI();
+  initScene();
+  initializeAttractors();
+  updateParameters();
+  updateStatus("Listo. Presiona ▶ para iniciar");
+  animate(0);
+});
+</script>
+
+</body>
+</html>
