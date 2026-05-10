@@ -1,0 +1,1674 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Campo tensorial atómico</title>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #030303;
+      color: white;
+      font-family: system-ui, sans-serif;
+    }
+
+    #ui {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      background: rgba(0,0,0,0.84);
+      padding: 14px;
+      border-radius: 12px;
+      width: 360px;
+      font-size: 13px;
+      line-height: 1.35;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      box-sizing: border-box;
+    }
+
+    #ui.hidden {
+      display: none;
+    }
+
+    #openPanelBtn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 11;
+      display: none;
+      padding: 8px 11px;
+      border: 0;
+      border-radius: 8px;
+      background: rgba(20,20,20,0.75);
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+
+    input {
+      width: 100%;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 9px;
+      padding: 8px;
+      border: 0;
+      border-radius: 8px;
+      background: #222;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover,
+    #openPanelBtn:hover {
+      background: #333;
+    }
+
+    .value {
+      float: right;
+      opacity: 0.82;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .keys {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.18);
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    #status {
+      margin-top: 8px;
+      font-size: 12px;
+      opacity: 0.75;
+      min-height: 16px;
+    }
+  </style>
+</head>
+
+<body>
+
+<button id="openPanelBtn">Panel</button>
+
+<div id="ui">
+  <b>Campo tensorial atómico</b>
+
+  <label>
+    Disposición de núcleos
+    <span id="coreVal" class="value"></span>
+  </label>
+
+  <button id="sampleCoreBtn">Muestrear núcleo</button>
+
+  <label>
+    Rigidez k de núcleos
+    <span id="kVal" class="value"></span>
+    <input id="kSlider" type="range" min="0" max="1" step="0.01" value="0.65">
+  </label>
+
+  <label>
+    Momento orbital L
+    <span id="lVal" class="value"></span>
+    <input id="lSlider" type="range" min="0" max="2.5" step="0.05" value="0.85">
+  </label>
+
+  <label>
+    Orbital cuántico
+    <span id="orbitalVal" class="value"></span>
+    <input id="orbitalSlider" type="range" min="0" max="3" step="1" value="2">
+  </label>
+
+  <label>
+    Ec energía cinética de P
+    <span id="ecVal" class="value"></span>
+    <input id="ecSlider" type="range" min="0.05" max="1" step="0.01" value="0.55">
+  </label>
+
+  <label>
+    Radio de acción r de P
+    <span id="rVal" class="value"></span>
+    <input id="rSlider" type="range" min="0.3" max="6" step="0.1" value="2.0">
+  </label>
+
+  <label>
+    b ∈ {-3,-2,-1,0,1,2,3}
+    <span id="bVal" class="value"></span>
+    <input id="bSlider" type="range" min="-3" max="3" step="1" value="2">
+  </label>
+
+  <label>
+    G núcleos atractores
+    <span id="gVal" class="value"></span>
+    <input id="gSlider" type="range" min="0" max="8" step="0.1" value="1.0">
+  </label>
+
+  <label>
+    qP atracción/repulsión de P
+    <span id="qVal" class="value"></span>
+    <input id="qSlider" type="range" min="-8" max="8" step="0.1" value="1.8">
+  </label>
+
+  <label>
+    Memoria de deformación
+    <span id="mVal" class="value"></span>
+    <input id="mSlider" type="range" min="0.86" max="0.999" step="0.001" value="0.958">
+  </label>
+
+  <label>
+    Niebla + trayectoria
+    <span id="fogVal" class="value"></span>
+    <input id="fogSlider" type="range" min="0" max="1" step="0.01" value="0.22">
+  </label>
+
+  <label>
+    Velocidad global
+    <span id="vVal" class="value"></span>
+    <input id="vSlider" type="range" min="0.05" max="3.0" step="0.05" value="0.80">
+  </label>
+
+  <button id="orbitBtn">Iniciar órbita espiral automática</button>
+  <button id="chaosBtn">Iniciar trayectoria impredecible</button>
+  <button id="quantumBtn">Iniciar orbital cuántico</button>
+  <button id="pauseBtn">Pausar animación</button>
+
+  <div class="row">
+    <button id="saveBtn">Guardar preset</button>
+    <button id="loadBtn">Cargar preset</button>
+  </div>
+
+  <div class="row">
+    <button id="resetBtn">Limpiar memoria</button>
+    <button id="frameBtn">Reencuadrar</button>
+  </div>
+
+  <button id="hidePanelBtn">Cerrar panel / modo full</button>
+
+  <div id="status"></div>
+
+  <div class="keys">
+    <b>W/S</b>: eje y<br>
+    <b>A/D</b>: eje x<br>
+    <b>I/K</b>: eje z<br>
+    <b>J/L</b>: baja/sube qP<br>
+    <b>Espacio</b>: pausar/reanudar<br><br>
+    Mouse: rotar cámara<br>
+    Rueda: zoom
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+
+<script>
+/*
+Modelo atómico efectivo:
+
+Campo total:
+  F(X) =
+    atracción nuclear suavizada
+  + componente orbital/tangencial L
+  + repulsión corta cerca del núcleo
+  + perturbación de P
+  + memoria de deformación producida por P
+
+qP:
+  qP > 0  atrae los vectores hacia P
+  qP < 0  repele los vectores desde P
+
+Ec:
+  controla la distancia orbital efectiva de P.
+  Ec bajo  -> capas internas
+  Ec alto  -> capas externas
+
+Orbital cuántico:
+  0 -> s, nube esférica
+  1 -> p, dos lóbulos
+  2 -> d, cuatro lóbulos
+  3 -> f, multilobular
+*/
+
+// -----------------------------
+// Parámetros base
+// -----------------------------
+const r1 = 6.0;
+const r2 = 0.18;
+const eps = 0.12;
+
+const mu = new THREE.Vector3(0, 0, 0);
+
+let P = new THREE.Vector3(2.4, 0, 0);
+let lastP = P.clone();
+
+let kRigidity = 0.65;
+let orbitalMoment = 0.85;
+let quantumOrbital = 2;
+let kineticEnergy = 0.55;
+
+let rAction = 2.0;
+let b = 2;
+let G = 1.0;
+let qP = 1.8;
+let memory = 0.958;
+let fogDensity = 0.22;
+let simSpeed = 0.80;
+
+let keys = {};
+
+let autoOrbit = false;
+let chaoticOrbit = false;
+let quantumOrbit = false;
+let paused = false;
+
+let orbitT = 0;
+let chaoticT = 0;
+let quantumT = 0;
+
+let lorenz = {
+  x: 0.11,
+  y: 1.0,
+  z: 1.05
+};
+
+// -----------------------------
+// Núcleos atractores
+// -----------------------------
+const coreModes = [
+  { name: "Uniactractora", count: 1 },
+  { name: "Bipolar", count: 2 },
+  { name: "Tripolar", count: 3 },
+  { name: "Cuaternaria", count: 4 }
+];
+
+const orbitalNames = [
+  "1s",
+  "2p",
+  "3d",
+  "4f"
+];
+
+let coreModeIndex = 1;
+let nuclei = [];
+let nucleusPhase = 0;
+
+const xAxis = new THREE.Vector3(1, 0, 0);
+const yAxis = new THREE.Vector3(0, 1, 0);
+const zAxis = new THREE.Vector3(0, 0, 1);
+
+function getCoreCount() {
+  return coreModes[coreModeIndex].count;
+}
+
+function nucleusRadius() {
+  return Math.min(r1 * 0.52, 0.75 + 0.55 * rAction);
+}
+
+function getCoreDirections(count, phase) {
+  if (count === 1) {
+    return [new THREE.Vector3(0, 0, 0)];
+  }
+
+  if (count === 2) {
+    const axis = new THREE.Vector3(
+      Math.cos(phase),
+      0.18 * Math.sin(phase * 0.73),
+      Math.sin(phase)
+    ).normalize();
+
+    return [
+      axis.clone(),
+      axis.clone().multiplyScalar(-1)
+    ];
+  }
+
+  if (count === 3) {
+    const dirs = [];
+
+    for (let i = 0; i < 3; i++) {
+      const a = phase + i * Math.PI * 2 / 3;
+
+      const v = new THREE.Vector3(
+        Math.cos(a),
+        0.22 * Math.sin(a * 2.0 + phase * 0.31),
+        Math.sin(a)
+      ).normalize();
+
+      v.applyAxisAngle(xAxis, 0.55);
+      v.applyAxisAngle(yAxis, phase * 0.16);
+
+      dirs.push(v);
+    }
+
+    return dirs;
+  }
+
+  const base = [
+    new THREE.Vector3( 1,  1,  1),
+    new THREE.Vector3( 1, -1, -1),
+    new THREE.Vector3(-1,  1, -1),
+    new THREE.Vector3(-1, -1,  1)
+  ];
+
+  return base.map(v => {
+    v.normalize();
+    v.applyAxisAngle(yAxis, phase * 0.42);
+    v.applyAxisAngle(xAxis, phase * 0.21);
+    v.applyAxisAngle(zAxis, phase * 0.15);
+    return v;
+  });
+}
+
+function resetNuclei() {
+  nuclei = [];
+
+  const count = getCoreCount();
+  const dirs = getCoreDirections(count, nucleusPhase);
+  const R = nucleusRadius();
+
+  for (let i = 0; i < count; i++) {
+    const pos = count === 1
+      ? new THREE.Vector3(0, 0, 0)
+      : dirs[i].clone().multiplyScalar(R);
+
+    let tangent = new THREE.Vector3().crossVectors(yAxis, pos);
+
+    if (tangent.length() < 0.001) {
+      tangent.crossVectors(xAxis, pos);
+    }
+
+    if (tangent.length() > 0.001) {
+      tangent.normalize().multiplyScalar(0.012 * kRigidity);
+    }
+
+    nuclei.push({
+      pos,
+      vel: tangent
+    });
+  }
+}
+
+function updateNuclei(dt) {
+  const count = getCoreCount();
+
+  if (nuclei.length !== count) {
+    resetNuclei();
+  }
+
+  if (count === 1) {
+    const n = nuclei[0];
+
+    n.pos.lerp(mu, Math.min(1, 0.08 * dt));
+    n.vel.multiplyScalar(Math.max(0, 1 - 0.08 * dt));
+
+    return;
+  }
+
+  nucleusPhase += dt * (0.003 + 0.018 * kRigidity);
+
+  const dirs = getCoreDirections(count, nucleusPhase);
+  const R = nucleusRadius();
+
+  const forces = [];
+
+  for (let i = 0; i < count; i++) {
+    forces.push(new THREE.Vector3());
+  }
+
+  const springK = 0.010 + 0.120 * kRigidity;
+  const damping = 0.030 + 0.080 * kRigidity;
+  const repulsion = 0.008 + 0.018 * (1.0 - kRigidity);
+  const orbitalDrive = 0.001 + 0.013 * kRigidity;
+
+  for (let i = 0; i < count; i++) {
+    const n = nuclei[i];
+
+    const wobble =
+      1.0 +
+      0.060 * (1.0 - kRigidity) *
+      Math.sin(nucleusPhase * 1.7 + i * 2.11);
+
+    const target = dirs[i].clone().multiplyScalar(R * wobble);
+
+    forces[i].add(target.sub(n.pos).multiplyScalar(springK));
+
+    let tangent = new THREE.Vector3().crossVectors(yAxis, n.pos);
+
+    if (tangent.length() < 0.001) {
+      tangent.crossVectors(xAxis, n.pos);
+    }
+
+    if (tangent.length() > 0.001) {
+      tangent.normalize().multiplyScalar(orbitalDrive);
+      forces[i].add(tangent);
+    }
+
+    forces[i].addScaledVector(n.pos, -0.002);
+  }
+
+  for (let i = 0; i < count; i++) {
+    for (let j = i + 1; j < count; j++) {
+      const a = nuclei[i].pos;
+      const c = nuclei[j].pos;
+
+      const diff = new THREE.Vector3().subVectors(a, c);
+      const d = Math.max(diff.length(), 0.05);
+
+      const scale = repulsion / (d * d + 0.15);
+
+      diff.normalize().multiplyScalar(scale);
+
+      forces[i].add(diff);
+      forces[j].addScaledVector(diff, -1);
+    }
+  }
+
+  for (let i = 0; i < count; i++) {
+    const n = nuclei[i];
+
+    n.vel.multiplyScalar(Math.max(0, 1 - damping * dt));
+    n.vel.addScaledVector(forces[i], dt);
+
+    if (n.vel.length() > 0.075) {
+      n.vel.setLength(0.075);
+    }
+
+    n.pos.addScaledVector(n.vel, dt);
+
+    const maxR = r1 * 0.60;
+
+    if (n.pos.length() > maxR) {
+      n.pos.setLength(maxR);
+      n.vel.multiplyScalar(0.65);
+    }
+  }
+}
+
+// -----------------------------
+// Escena
+// -----------------------------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030303);
+
+const camera = new THREE.PerspectiveCamera(
+  55,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+
+let camRadius = 14.5;
+let camTheta = 0.75;
+let camPhi = 0.95;
+let camTarget = new THREE.Vector3(0, 0, 0);
+
+function updateCamera() {
+  camera.position.x = camTarget.x + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+  camera.position.y = camTarget.y + camRadius * Math.cos(camPhi);
+  camera.position.z = camTarget.z + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+  camera.lookAt(camTarget);
+}
+
+function frameScene() {
+  camTarget.set(0, 0, 0);
+  camRadius = 14.5;
+  camTheta = 0.75;
+  camPhi = 0.95;
+  updateCamera();
+}
+
+updateCamera();
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+
+// -----------------------------
+// Cámara manual
+// -----------------------------
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+renderer.domElement.addEventListener("mousedown", e => {
+  dragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+
+window.addEventListener("mouseup", () => {
+  dragging = false;
+});
+
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+
+  camTheta -= dx * 0.006;
+  camPhi -= dy * 0.006;
+  camPhi = Math.max(0.15, Math.min(Math.PI - 0.15, camPhi));
+
+  lastX = e.clientX;
+  lastY = e.clientY;
+
+  updateCamera();
+});
+
+renderer.domElement.addEventListener("wheel", e => {
+  camRadius += e.deltaY * 0.01;
+  camRadius = Math.max(4, Math.min(35, camRadius));
+  updateCamera();
+});
+
+// -----------------------------
+// Niebla radial de P
+// -----------------------------
+const fogShells = [];
+const fogShellCount = 18;
+
+const positiveFogColor = new THREE.Color(0xffbb55);
+const negativeFogColor = new THREE.Color(0x77aaff);
+
+for (let i = 0; i < fogShellCount; i++) {
+  const t = i / (fogShellCount - 1);
+
+  const fogGeo = new THREE.SphereGeometry(1, 64, 32);
+
+  const fogMat = new THREE.MeshBasicMaterial({
+    color: 0xffbb55,
+    transparent: true,
+    opacity: 0.03,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide
+  });
+
+  const fogShell = new THREE.Mesh(fogGeo, fogMat);
+  fogShell.userData.t = t;
+  fogShell.position.copy(P);
+
+  scene.add(fogShell);
+  fogShells.push(fogShell);
+}
+
+// -----------------------------
+// Trayectoria de P
+// -----------------------------
+const trailMax = 3000;
+const trailPositions = new Float32Array(trailMax * 3);
+const trailPoints = [];
+
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPositions, 3));
+trailGeo.setDrawRange(0, 0);
+
+const trailMat = new THREE.LineBasicMaterial({
+  color: 0xffcc55,
+  transparent: true,
+  opacity: 0.25
+});
+
+const trailLine = new THREE.Line(trailGeo, trailMat);
+scene.add(trailLine);
+
+function addTrailPoint(pos) {
+  trailPoints.push(pos.clone());
+
+  if (trailPoints.length > trailMax) {
+    trailPoints.shift();
+  }
+
+  for (let i = 0; i < trailPoints.length; i++) {
+    const p = trailPoints[i];
+
+    trailPositions[i * 3 + 0] = p.x;
+    trailPositions[i * 3 + 1] = p.y;
+    trailPositions[i * 3 + 2] = p.z;
+  }
+
+  trailGeo.setDrawRange(0, trailPoints.length);
+  trailGeo.attributes.position.needsUpdate = true;
+}
+
+function clearTrail() {
+  trailPoints.length = 0;
+  trailGeo.setDrawRange(0, 0);
+  trailGeo.attributes.position.needsUpdate = true;
+}
+
+// -----------------------------
+// Campo vectorial denso
+// -----------------------------
+const samplePoints = [];
+const deformations = [];
+
+const gridN = 31;
+const step = (2 * r1) / (gridN - 1);
+
+for (let ix = 0; ix < gridN; ix++) {
+  for (let iy = 0; iy < gridN; iy++) {
+    for (let iz = 0; iz < gridN; iz++) {
+      const x = -r1 + ix * step;
+      const y = -r1 + iy * step;
+      const z = -r1 + iz * step;
+
+      const pos = new THREE.Vector3(x, y, z);
+
+      if (pos.length() <= r1 * 0.99 && pos.length() > 0.22) {
+        samplePoints.push(pos);
+        deformations.push(new THREE.Vector3());
+      }
+    }
+  }
+}
+
+const N = samplePoints.length;
+
+const vectorPositions = new Float32Array(N * 2 * 3);
+const vectorColors = new Float32Array(N * 2 * 3);
+
+const tipPositions = new Float32Array(N * 3);
+const tipColors = new Float32Array(N * 3);
+
+const vectorGeo = new THREE.BufferGeometry();
+vectorGeo.setAttribute("position", new THREE.BufferAttribute(vectorPositions, 3));
+vectorGeo.setAttribute("color", new THREE.BufferAttribute(vectorColors, 3));
+
+const vectorMat = new THREE.LineBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.88
+});
+
+const vectorLines = new THREE.LineSegments(vectorGeo, vectorMat);
+scene.add(vectorLines);
+
+const tipGeo = new THREE.BufferGeometry();
+tipGeo.setAttribute("position", new THREE.BufferAttribute(tipPositions, 3));
+tipGeo.setAttribute("color", new THREE.BufferAttribute(tipColors, 3));
+
+const tipMat = new THREE.PointsMaterial({
+  size: 0.023,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.95
+});
+
+const tips = new THREE.Points(tipGeo, tipMat);
+scene.add(tips);
+
+// -----------------------------
+// Temporales
+// -----------------------------
+const tmpCentral = new THREE.Vector3();
+const tmpPerturb = new THREE.Vector3();
+const tmpD = new THREE.Vector3();
+const tmpF = new THREE.Vector3();
+const tmpTangent = new THREE.Vector3();
+const tmpRadial = new THREE.Vector3();
+const tmpColor = new THREE.Color();
+
+const tmpCenter = new THREE.Vector3();
+const tmpE1 = new THREE.Vector3();
+const tmpE2 = new THREE.Vector3();
+const tmpE3 = new THREE.Vector3();
+const tmpRef = new THREE.Vector3();
+const tmpTarget = new THREE.Vector3();
+const tmpA = new THREE.Vector3();
+const tmpB = new THREE.Vector3();
+
+// -----------------------------
+// UI
+// -----------------------------
+const ui = document.getElementById("ui");
+const openPanelBtn = document.getElementById("openPanelBtn");
+
+const coreVal = document.getElementById("coreVal");
+const sampleCoreBtn = document.getElementById("sampleCoreBtn");
+
+const kSlider = document.getElementById("kSlider");
+const lSlider = document.getElementById("lSlider");
+const orbitalSlider = document.getElementById("orbitalSlider");
+const ecSlider = document.getElementById("ecSlider");
+const rSlider = document.getElementById("rSlider");
+const bSlider = document.getElementById("bSlider");
+const gSlider = document.getElementById("gSlider");
+const qSlider = document.getElementById("qSlider");
+const mSlider = document.getElementById("mSlider");
+const fogSlider = document.getElementById("fogSlider");
+const vSlider = document.getElementById("vSlider");
+
+const kVal = document.getElementById("kVal");
+const lVal = document.getElementById("lVal");
+const orbitalVal = document.getElementById("orbitalVal");
+const ecVal = document.getElementById("ecVal");
+const rVal = document.getElementById("rVal");
+const bVal = document.getElementById("bVal");
+const gVal = document.getElementById("gVal");
+const qVal = document.getElementById("qVal");
+const mVal = document.getElementById("mVal");
+const fogVal = document.getElementById("fogVal");
+const vVal = document.getElementById("vVal");
+
+const orbitBtn = document.getElementById("orbitBtn");
+const chaosBtn = document.getElementById("chaosBtn");
+const quantumBtn = document.getElementById("quantumBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const saveBtn = document.getElementById("saveBtn");
+const loadBtn = document.getElementById("loadBtn");
+const resetBtn = document.getElementById("resetBtn");
+const frameBtn = document.getElementById("frameBtn");
+const hidePanelBtn = document.getElementById("hidePanelBtn");
+const statusBox = document.getElementById("status");
+
+function setStatus(msg) {
+  statusBox.textContent = msg;
+  clearTimeout(setStatus.timer);
+  setStatus.timer = setTimeout(() => {
+    statusBox.textContent = "";
+  }, 1800);
+}
+
+function updateCoreLabel() {
+  coreVal.textContent = coreModes[coreModeIndex].name;
+}
+
+function updateUI() {
+  kRigidity = parseFloat(kSlider.value);
+  orbitalMoment = parseFloat(lSlider.value);
+  quantumOrbital = parseInt(orbitalSlider.value);
+  kineticEnergy = parseFloat(ecSlider.value);
+
+  rAction = parseFloat(rSlider.value);
+  b = parseInt(bSlider.value);
+  G = parseFloat(gSlider.value);
+  qP = parseFloat(qSlider.value);
+  memory = parseFloat(mSlider.value);
+  fogDensity = parseFloat(fogSlider.value);
+  simSpeed = parseFloat(vSlider.value);
+
+  kVal.textContent = kRigidity.toFixed(2);
+  lVal.textContent = orbitalMoment.toFixed(2);
+  orbitalVal.textContent = orbitalNames[quantumOrbital];
+  ecVal.textContent = kineticEnergy.toFixed(2);
+  rVal.textContent = rAction.toFixed(1);
+  bVal.textContent = b;
+  gVal.textContent = G.toFixed(1);
+  qVal.textContent = qP.toFixed(1);
+  mVal.textContent = memory.toFixed(3);
+  fogVal.textContent = fogDensity.toFixed(2);
+  vVal.textContent = simSpeed.toFixed(2) + "×";
+
+  trailMat.opacity = 0.04 + 0.88 * fogDensity;
+  updateCoreLabel();
+}
+
+[
+  kSlider,
+  lSlider,
+  orbitalSlider,
+  ecSlider,
+  rSlider,
+  bSlider,
+  gSlider,
+  qSlider,
+  mSlider,
+  fogSlider,
+  vSlider
+].forEach(slider => {
+  slider.addEventListener("input", updateUI);
+});
+
+sampleCoreBtn.addEventListener("click", () => {
+  coreModeIndex = (coreModeIndex + 1) % coreModes.length;
+
+  resetNuclei();
+  updateCoreLabel();
+
+  setStatus("Disposición activa: " + coreModes[coreModeIndex].name);
+});
+
+function collectPreset() {
+  return {
+    coreModeIndex,
+    kRigidity,
+    orbitalMoment,
+    quantumOrbital,
+    kineticEnergy,
+    rAction,
+    b,
+    G,
+    qP,
+    memory,
+    fogDensity,
+    simSpeed,
+    P: { x: P.x, y: P.y, z: P.z },
+    camera: {
+      camRadius,
+      camTheta,
+      camPhi,
+      camTarget: {
+        x: camTarget.x,
+        y: camTarget.y,
+        z: camTarget.z
+      }
+    }
+  };
+}
+
+function applyPreset(preset) {
+  if (!preset) return;
+
+  if (typeof preset.coreModeIndex === "number") {
+    coreModeIndex = Math.max(0, Math.min(coreModes.length - 1, preset.coreModeIndex));
+  }
+
+  kSlider.value = preset.kRigidity ?? kRigidity;
+  lSlider.value = preset.orbitalMoment ?? orbitalMoment;
+  orbitalSlider.value = preset.quantumOrbital ?? quantumOrbital;
+  ecSlider.value = preset.kineticEnergy ?? kineticEnergy;
+
+  rSlider.value = preset.rAction ?? rAction;
+  bSlider.value = preset.b ?? b;
+  gSlider.value = preset.G ?? G;
+  qSlider.value = preset.qP ?? qP;
+  mSlider.value = preset.memory ?? memory;
+  fogSlider.value = preset.fogDensity ?? fogDensity;
+  vSlider.value = preset.simSpeed ?? simSpeed;
+
+  if (preset.P) {
+    P.set(preset.P.x, preset.P.y, preset.P.z);
+    lastP.copy(P);
+  }
+
+  if (preset.camera) {
+    camRadius = preset.camera.camRadius ?? camRadius;
+    camTheta = preset.camera.camTheta ?? camTheta;
+    camPhi = preset.camera.camPhi ?? camPhi;
+
+    if (preset.camera.camTarget) {
+      camTarget.set(
+        preset.camera.camTarget.x,
+        preset.camera.camTarget.y,
+        preset.camera.camTarget.z
+      );
+    }
+
+    updateCamera();
+  }
+
+  updateUI();
+  resetNuclei();
+  updatePVisuals(1);
+  updateField(1);
+}
+
+saveBtn.addEventListener("click", () => {
+  const preset = collectPreset();
+  localStorage.setItem("campoTensorialAtomicoPreset", JSON.stringify(preset));
+  setStatus("Preset guardado.");
+});
+
+loadBtn.addEventListener("click", () => {
+  const raw = localStorage.getItem("campoTensorialAtomicoPreset");
+
+  if (!raw) {
+    setStatus("No hay preset guardado.");
+    return;
+  }
+
+  try {
+    applyPreset(JSON.parse(raw));
+    setStatus("Preset cargado.");
+  } catch (err) {
+    setStatus("Preset inválido.");
+  }
+});
+
+orbitBtn.addEventListener("click", () => {
+  autoOrbit = !autoOrbit;
+
+  if (autoOrbit) {
+    chaoticOrbit = false;
+    quantumOrbit = false;
+
+    orbitBtn.textContent = "Detener órbita espiral automática";
+    chaosBtn.textContent = "Iniciar trayectoria impredecible";
+    quantumBtn.textContent = "Iniciar orbital cuántico";
+
+    orbitT = 0;
+    clearTrail();
+    frameScene();
+  } else {
+    orbitBtn.textContent = "Iniciar órbita espiral automática";
+  }
+});
+
+chaosBtn.addEventListener("click", () => {
+  chaoticOrbit = !chaoticOrbit;
+
+  if (chaoticOrbit) {
+    autoOrbit = false;
+    quantumOrbit = false;
+
+    chaosBtn.textContent = "Detener trayectoria impredecible";
+    orbitBtn.textContent = "Iniciar órbita espiral automática";
+    quantumBtn.textContent = "Iniciar orbital cuántico";
+
+    chaoticT = 0;
+
+    lorenz.x = 0.11;
+    lorenz.y = 1.0;
+    lorenz.z = 1.05;
+
+    clearTrail();
+    frameScene();
+  } else {
+    chaosBtn.textContent = "Iniciar trayectoria impredecible";
+  }
+});
+
+quantumBtn.addEventListener("click", () => {
+  quantumOrbit = !quantumOrbit;
+
+  if (quantumOrbit) {
+    autoOrbit = false;
+    chaoticOrbit = false;
+
+    quantumBtn.textContent = "Detener orbital cuántico";
+    orbitBtn.textContent = "Iniciar órbita espiral automática";
+    chaosBtn.textContent = "Iniciar trayectoria impredecible";
+
+    quantumT = 0;
+    clearTrail();
+    frameScene();
+  } else {
+    quantumBtn.textContent = "Iniciar orbital cuántico";
+  }
+});
+
+function togglePause() {
+  paused = !paused;
+  pauseBtn.textContent = paused ? "Reanudar animación" : "Pausar animación";
+}
+
+pauseBtn.addEventListener("click", togglePause);
+
+resetBtn.addEventListener("click", () => {
+  for (let i = 0; i < deformations.length; i++) {
+    deformations[i].set(0, 0, 0);
+  }
+
+  clearTrail();
+  setStatus("Memoria del campo limpiada.");
+});
+
+frameBtn.addEventListener("click", frameScene);
+
+hidePanelBtn.addEventListener("click", () => {
+  ui.classList.add("hidden");
+  openPanelBtn.style.display = "block";
+});
+
+openPanelBtn.addEventListener("click", () => {
+  ui.classList.remove("hidden");
+  openPanelBtn.style.display = "none";
+});
+
+updateUI();
+resetNuclei();
+
+// -----------------------------
+// Teclado
+// -----------------------------
+window.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
+
+  if (key === " ") {
+    e.preventDefault();
+    togglePause();
+    return;
+  }
+
+  keys[key] = true;
+});
+
+window.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+// -----------------------------
+// Fuerzas
+// -----------------------------
+function centralForceInto(x, out) {
+  out.set(0, 0, 0);
+
+  const count = nuclei.length || 1;
+  const gain = G / Math.sqrt(count);
+
+  const softening = 0.75;
+  const coreRadius = 0.85;
+
+  for (let i = 0; i < count; i++) {
+    const a = nuclei[i].pos;
+
+    tmpD.subVectors(x, a);
+    const r = tmpD.length();
+
+    if (r < 0.001) continue;
+
+    const softened2 = r * r + softening * softening;
+
+    // Atracción nuclear suavizada.
+    const radialScale = -gain / softened2;
+    out.addScaledVector(tmpD, radialScale);
+
+    // Componente orbital/tangencial.
+    tmpTangent.crossVectors(tmpD, yAxis);
+
+    if (tmpTangent.length() < 0.001) {
+      tmpTangent.crossVectors(tmpD, xAxis);
+    }
+
+    const tLen = tmpTangent.length();
+
+    if (tLen > 0.001) {
+      tmpTangent.multiplyScalar(1 / tLen);
+
+      const orbitalEnvelope =
+        Math.exp(-0.12 * r * r) +
+        0.18 * Math.exp(-0.025 * r * r);
+
+      out.addScaledVector(
+        tmpTangent,
+        orbitalMoment * gain * orbitalEnvelope
+      );
+    }
+
+    // Repulsión corta para evitar singularidad visual.
+    if (r < coreRadius) {
+      tmpRadial.copy(tmpD).multiplyScalar(1 / r);
+
+      const repulsion = (coreRadius - r) * 0.55 * gain;
+      out.addScaledVector(tmpRadial, repulsion);
+    }
+  }
+}
+
+function perturbationForceInto(x, out) {
+  out.set(0, 0, 0);
+
+  tmpD.subVectors(P, x);
+  const rho = tmpD.length();
+
+  if (rho > rAction || rho < eps) {
+    return;
+  }
+
+  const windowFactor = Math.pow(1 - rho / rAction, 2);
+
+  let magnitude = qP * Math.exp(-b * rho) * windowFactor;
+
+  magnitude = Math.max(-14, Math.min(14, magnitude));
+
+  out.copy(tmpD).multiplyScalar(magnitude / rho);
+}
+
+function colorFromMagnitude(mag, color) {
+  const t = Math.max(0, Math.min(1, mag / 4.0));
+  color.setHSL(0.58 - 0.58 * t, 1.0, 0.56);
+}
+
+// -----------------------------
+// Niebla radial
+// -----------------------------
+function updateRadialFog(dt) {
+  const intensity01 = Math.min(1, Math.abs(qP) / 8);
+  const fogColor = qP >= 0 ? positiveFogColor : negativeFogColor;
+
+  for (let i = 0; i < fogShells.length; i++) {
+    const shell = fogShells[i];
+    const t = shell.userData.t;
+
+    shell.position.copy(P);
+
+    const radiusFactor = 0.09 + Math.pow(t, 1.55) * 1.10;
+    const shellRadius = rAction * radiusFactor;
+
+    shell.scale.set(shellRadius, shellRadius, shellRadius);
+
+    const radialFalloff = Math.pow(1.0 - t, 2.35);
+    const breathing =
+      0.85 +
+      0.15 * Math.sin(performance.now() * 0.002 * simSpeed + i * 0.7);
+
+    const opacity =
+      fogDensity *
+      (0.006 + 0.095 * intensity01) *
+      radialFalloff *
+      breathing;
+
+    shell.material.opacity = opacity;
+    shell.material.color.copy(fogColor);
+
+    shell.rotation.x += dt * (0.0008 + i * 0.00003);
+    shell.rotation.y -= dt * (0.0006 + i * 0.00002);
+  }
+}
+
+// -----------------------------
+// Campo con memoria
+// -----------------------------
+function updateField(dt) {
+  const injection =
+    (0.018 + 0.014 * Math.min(1, Math.abs(qP) / 8)) * dt;
+
+  const maxDeformation = 12;
+  const effectiveMemory = Math.pow(memory, dt);
+
+  for (let i = 0; i < N; i++) {
+    const x = samplePoints[i];
+
+    perturbationForceInto(x, tmpPerturb);
+
+    deformations[i].multiplyScalar(effectiveMemory);
+    deformations[i].addScaledVector(tmpPerturb, injection);
+
+    if (deformations[i].length() > maxDeformation) {
+      deformations[i].setLength(maxDeformation);
+    }
+
+    centralForceInto(x, tmpCentral);
+
+    tmpF.copy(tmpCentral)
+      .add(deformations[i])
+      .addScaledVector(tmpPerturb, 0.22);
+
+    const mag = tmpF.length();
+
+    let visualLength = Math.log(1 + mag) * 0.16;
+    visualLength = Math.max(0.010, Math.min(0.26, visualLength));
+
+    let dx = 1;
+    let dy = 0;
+    let dz = 0;
+
+    if (mag > 0.0001) {
+      dx = tmpF.x / mag;
+      dy = tmpF.y / mag;
+      dz = tmpF.z / mag;
+    }
+
+    const endX = x.x + dx * visualLength;
+    const endY = x.y + dy * visualLength;
+    const endZ = x.z + dz * visualLength;
+
+    const pi = i * 6;
+
+    vectorPositions[pi + 0] = x.x;
+    vectorPositions[pi + 1] = x.y;
+    vectorPositions[pi + 2] = x.z;
+
+    vectorPositions[pi + 3] = endX;
+    vectorPositions[pi + 4] = endY;
+    vectorPositions[pi + 5] = endZ;
+
+    colorFromMagnitude(mag, tmpColor);
+
+    vectorColors[pi + 0] = tmpColor.r * 0.30;
+    vectorColors[pi + 1] = tmpColor.g * 0.30;
+    vectorColors[pi + 2] = tmpColor.b * 0.30;
+
+    vectorColors[pi + 3] = tmpColor.r;
+    vectorColors[pi + 4] = tmpColor.g;
+    vectorColors[pi + 5] = tmpColor.b;
+
+    const ti = i * 3;
+
+    tipPositions[ti + 0] = endX;
+    tipPositions[ti + 1] = endY;
+    tipPositions[ti + 2] = endZ;
+
+    tipColors[ti + 0] = tmpColor.r;
+    tipColors[ti + 1] = tmpColor.g;
+    tipColors[ti + 2] = tmpColor.b;
+  }
+
+  vectorGeo.attributes.position.needsUpdate = true;
+  vectorGeo.attributes.color.needsUpdate = true;
+
+  tipGeo.attributes.position.needsUpdate = true;
+  tipGeo.attributes.color.needsUpdate = true;
+}
+
+// -----------------------------
+// Movimiento manual de P
+// -----------------------------
+function updateManualP(dt) {
+  const move = new THREE.Vector3();
+
+  if (keys["w"]) move.y += 1;
+  if (keys["s"]) move.y -= 1;
+  if (keys["a"]) move.x -= 1;
+  if (keys["d"]) move.x += 1;
+  if (keys["i"]) move.z += 1;
+  if (keys["k"]) move.z -= 1;
+
+  if (keys["j"]) {
+    qP -= 0.04 * dt;
+    qP = Math.max(-8, Math.min(8, qP));
+    qSlider.value = qP;
+    updateUI();
+  }
+
+  if (keys["l"]) {
+    qP += 0.04 * dt;
+    qP = Math.max(-8, Math.min(8, qP));
+    qSlider.value = qP;
+    updateUI();
+  }
+
+  if (move.length() > 0) {
+    move.normalize().multiplyScalar(0.07 * dt);
+    P.add(move);
+
+    if (P.length() > r1 - r2) {
+      P.normalize().multiplyScalar(r1 - r2);
+    }
+  }
+}
+
+// -----------------------------
+// Órbita espiral automática
+// -----------------------------
+function updateAutoOrbit(dt) {
+  orbitT += 0.014 * dt;
+
+  const Rmax = r1 - r2 - 0.12;
+
+  const period = 10.0;
+  const u = (orbitT % period) / period;
+  const phase = Math.floor(orbitT / period);
+  const radial01 = phase % 2 === 0 ? u : 1 - u;
+
+  const radial = Rmax * (0.20 + 0.68 * radial01);
+
+  const theta = orbitT * 2.10;
+  const phi =
+    Math.PI * 0.22 +
+    Math.PI * 0.56 *
+    (0.5 + 0.5 * Math.sin(orbitT * 0.65));
+
+  P.x = radial * Math.sin(phi) * Math.cos(theta);
+  P.y = radial * Math.cos(phi);
+  P.z = radial * Math.sin(phi) * Math.sin(theta);
+
+  const desiredTarget = P.clone().multiplyScalar(0.14);
+  camTarget.lerp(desiredTarget, 0.028 * dt);
+
+  const desiredRadius = 14.0 + rAction * 0.35;
+  camRadius += (desiredRadius - camRadius) * 0.03 * dt;
+
+  camTheta += 0.0012 * dt;
+
+  updateCamera();
+}
+
+// -----------------------------
+// Trayectoria impredecible tipo Lorenz
+// -----------------------------
+function updateChaoticOrbit(dt) {
+  chaoticT += 0.014 * dt;
+
+  const sigma = 10.0;
+  const rho = 28.0;
+  const beta = 8.0 / 3.0;
+
+  const h = 0.0038 * dt;
+
+  for (let s = 0; s < 3; s++) {
+    const dx = sigma * (lorenz.y - lorenz.x);
+    const dy = lorenz.x * (rho - lorenz.z) - lorenz.y;
+    const dz = lorenz.x * lorenz.y - beta * lorenz.z;
+
+    lorenz.x += dx * h;
+    lorenz.y += dy * h;
+    lorenz.z += dz * h;
+  }
+
+  const Rmax = r1 - r2 - 0.18;
+
+  const raw = new THREE.Vector3(
+    lorenz.x / 24.0,
+    (lorenz.z - 25.0) / 28.0,
+    lorenz.y / 30.0
+  );
+
+  if (raw.length() > 1.0) {
+    raw.normalize();
+  }
+
+  const wobble = new THREE.Vector3(
+    0.18 * Math.sin(chaoticT * 1.71 + Math.sin(chaoticT * 0.43)),
+    0.14 * Math.sin(chaoticT * 1.17 + 1.9),
+    0.18 * Math.cos(chaoticT * 1.41 + Math.sin(chaoticT * 0.61))
+  );
+
+  const drive = raw.add(wobble);
+
+  if (drive.length() > 1.0) {
+    drive.normalize();
+  }
+
+  const radialBreath =
+    0.32 +
+    0.52 *
+    (0.5 + 0.5 * Math.sin(chaoticT * 0.87 + Math.sin(chaoticT * 1.31)));
+
+  const target = drive.multiplyScalar(Rmax * radialBreath);
+
+  P.lerp(target, Math.min(1, 0.07 * dt));
+
+  if (P.length() > Rmax) {
+    P.normalize().multiplyScalar(Rmax);
+  }
+
+  const desiredTarget = P.clone().multiplyScalar(0.12);
+  camTarget.lerp(desiredTarget, 0.024 * dt);
+
+  const desiredRadius = 14.2 + rAction * 0.45;
+  camRadius += (desiredRadius - camRadius) * 0.026 * dt;
+
+  camTheta += 0.0018 * dt;
+
+  updateCamera();
+}
+
+// -----------------------------
+// Orbital cuántico efectivo
+// -----------------------------
+function getNuclearCenter(out) {
+  out.set(0, 0, 0);
+
+  if (!nuclei.length) return out;
+
+  for (let i = 0; i < nuclei.length; i++) {
+    out.add(nuclei[i].pos);
+  }
+
+  out.multiplyScalar(1 / nuclei.length);
+
+  return out;
+}
+
+function getNuclearSpread(center) {
+  if (!nuclei.length) return 0;
+
+  let s = 0;
+
+  for (let i = 0; i < nuclei.length; i++) {
+    s += nuclei[i].pos.distanceTo(center);
+  }
+
+  return s / nuclei.length;
+}
+
+function getQuantumBasis(center, e1, e2, e3) {
+  if (nuclei.length >= 2) {
+    e3.subVectors(nuclei[0].pos, nuclei[1].pos);
+
+    if (e3.length() < 0.001) {
+      e3.set(0, 1, 0);
+    }
+
+    e3.normalize();
+  } else {
+    e3.set(
+      Math.sin(nucleusPhase * 0.7),
+      1.0,
+      Math.cos(nucleusPhase * 0.7)
+    ).normalize();
+  }
+
+  tmpRef.set(0, 1, 0);
+
+  if (Math.abs(e3.dot(tmpRef)) > 0.92) {
+    tmpRef.set(1, 0, 0);
+  }
+
+  e1.crossVectors(tmpRef, e3).normalize();
+  e2.crossVectors(e3, e1).normalize();
+}
+
+function updateQuantumOrbit(dt) {
+  const energySpeed = 0.35 + 1.65 * Math.sqrt(kineticEnergy);
+  quantumT += 0.018 * dt * energySpeed;
+
+  getNuclearCenter(tmpCenter);
+  getQuantumBasis(tmpCenter, tmpE1, tmpE2, tmpE3);
+
+  const spread = getNuclearSpread(tmpCenter);
+  const Rmax = r1 - r2 - 0.18;
+
+  const shellRadius = Math.min(
+    Rmax,
+    0.72 + 0.35 * spread + 4.85 * Math.pow(kineticEnergy, 1.28)
+  );
+
+  const a = quantumT * (1.0 + 0.22 * quantumOrbital);
+  const bq = quantumT * (0.61 + 0.13 * quantumOrbital);
+
+  tmpTarget.set(0, 0, 0);
+
+  if (quantumOrbital === 0) {
+    // 1s: nube esférica, sin lóbulos preferentes.
+    const z = Math.sin(bq * 1.37);
+    const radialXY = Math.sqrt(Math.max(0, 1 - z * z));
+    const theta = a * 1.33;
+
+    const radius =
+      shellRadius *
+      (0.72 + 0.16 * Math.sin(quantumT * 2.1) + 0.08 * Math.sin(quantumT * 5.7));
+
+    tmpTarget
+      .addScaledVector(tmpE1, radialXY * Math.cos(theta) * radius)
+      .addScaledVector(tmpE2, radialXY * Math.sin(theta) * radius)
+      .addScaledVector(tmpE3, z * radius);
+  }
+
+  else if (quantumOrbital === 1) {
+    // 2p: dos lóbulos opuestos con plano nodal central.
+    const lobe = Math.sin(bq * 0.82);
+    const sign = lobe >= 0 ? 1 : -1;
+
+    const axial = sign * (0.32 + 0.68 * Math.abs(lobe));
+    const transverse =
+      0.28 *
+      (1.0 - Math.abs(axial)) *
+      (0.65 + 0.35 * Math.sin(quantumT * 3.3));
+
+    const radius = shellRadius * (0.82 + 0.18 * Math.abs(lobe));
+
+    tmpTarget
+      .addScaledVector(tmpE3, axial * radius)
+      .addScaledVector(tmpE1, Math.cos(a * 2.2) * transverse * radius)
+      .addScaledVector(tmpE2, Math.sin(a * 2.2) * transverse * radius);
+  }
+
+  else if (quantumOrbital === 2) {
+    // 3d: estructura de cuatro lóbulos.
+    const theta = a;
+    const zMod = 0.32 * Math.sin(2.0 * theta + 0.7 * Math.sin(bq));
+    const lobeAmp = Math.abs(Math.sin(2.0 * theta));
+
+    const radius =
+      shellRadius *
+      (0.42 + 0.72 * lobeAmp);
+
+    tmpTarget
+      .addScaledVector(tmpE1, Math.cos(theta) * radius)
+      .addScaledVector(tmpE2, Math.sin(theta) * radius)
+      .addScaledVector(tmpE3, zMod * radius);
+  }
+
+  else {
+    // 4f: multilobular, nodos más complejos.
+    const theta = a * 1.17;
+    const phi = bq * 0.83;
+
+    const x =
+      Math.cos(theta) *
+      (0.55 + 0.45 * Math.sin(3 * theta));
+
+    const y =
+      Math.sin(theta) *
+      (0.55 + 0.45 * Math.cos(3 * theta));
+
+    const z =
+      0.70 * Math.sin(phi) * Math.cos(2.0 * theta);
+
+    tmpA.set(x, y, z);
+
+    if (tmpA.length() < 0.001) {
+      tmpA.set(1, 0, 0);
+    }
+
+    tmpA.normalize();
+
+    const lobeAmp =
+      0.40 +
+      0.60 *
+      Math.abs(Math.sin(3 * theta) * Math.cos(2 * phi));
+
+    const radius = shellRadius * (0.42 + 0.70 * lobeAmp);
+
+    tmpTarget
+      .addScaledVector(tmpE1, tmpA.x * radius)
+      .addScaledVector(tmpE2, tmpA.y * radius)
+      .addScaledVector(tmpE3, tmpA.z * radius);
+  }
+
+  // Jitter determinista: no es ruido aleatorio, parece fluctuación de densidad.
+  const jitterAmp = 0.055 * shellRadius * (0.4 + kineticEnergy);
+
+  tmpB
+    .set(
+      Math.sin(quantumT * 4.91 + 1.7),
+      Math.sin(quantumT * 3.73 + 0.2),
+      Math.cos(quantumT * 5.37 + 2.4)
+    )
+    .normalize()
+    .multiplyScalar(jitterAmp);
+
+  tmpTarget.add(tmpB);
+  tmpTarget.add(tmpCenter);
+
+  if (tmpTarget.length() > Rmax) {
+    tmpTarget.setLength(Rmax);
+  }
+
+  const follow =
+    Math.min(1, (0.045 + 0.080 * Math.sqrt(kineticEnergy)) * dt);
+
+  P.lerp(tmpTarget, follow);
+
+  if (P.length() > Rmax) {
+    P.normalize().multiplyScalar(Rmax);
+  }
+
+  const desiredTarget = P.clone().multiplyScalar(0.10);
+  camTarget.lerp(desiredTarget, 0.022 * dt);
+
+  const desiredRadius = 13.8 + shellRadius * 0.45;
+  camRadius += (desiredRadius - camRadius) * 0.024 * dt;
+
+  camTheta += 0.0013 * dt;
+
+  updateCamera();
+}
+
+// -----------------------------
+// Visuales de P
+// -----------------------------
+function updatePVisuals(dt) {
+  updateRadialFog(dt);
+
+  trailMat.opacity = 0.04 + 0.88 * fogDensity;
+
+  const moved = P.distanceTo(lastP);
+
+  if (moved > 0.035) {
+    addTrailPoint(P);
+    lastP.copy(P);
+  }
+}
+
+// -----------------------------
+// Animación
+// -----------------------------
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (!paused) {
+    const dt = simSpeed;
+
+    updateNuclei(dt);
+
+    if (autoOrbit) {
+      updateAutoOrbit(dt);
+    } else if (chaoticOrbit) {
+      updateChaoticOrbit(dt);
+    } else if (quantumOrbit) {
+      updateQuantumOrbit(dt);
+    } else {
+      updateManualP(dt);
+    }
+
+    updatePVisuals(dt);
+    updateField(dt);
+  }
+
+  if (!autoOrbit && !chaoticOrbit && !quantumOrbit) {
+    updateCamera();
+  }
+
+  renderer.render(scene, camera);
+}
+
+updateField(1);
+updatePVisuals(1);
+animate();
+
+// -----------------------------
+// Resize
+// -----------------------------
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
